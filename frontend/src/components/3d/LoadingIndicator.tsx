@@ -1,72 +1,21 @@
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import type { Mesh } from 'three'
+import React from 'react'
 
 interface LoadingIndicatorProps {
-  position?: [number, number, number]
-  size?: number
+  message?: string
+  className?: string
 }
 
-const LoadingIndicator = ({ 
-  position = [0, 0, 0], 
-  size = 1 
-}: LoadingIndicatorProps) => {
-  const meshRef = useRef<Mesh>(null!)
-  const ringRef = useRef<Mesh>(null!)
-
-  useFrame((_: any, delta: number) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.x += delta * 2
-      meshRef.current.rotation.y += delta * 0.5
-    }
-    if (ringRef.current) {
-      ringRef.current.rotation.z += delta * 3
-    }
-  })
-
+const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
+  message = 'Loading...',
+  className = ''
+}) => {
   return (
-    <group position={position}>
-      {/* Outer ring */}
-      <mesh ref={ringRef}>
-        <torusGeometry args={[size * 1.5, size * 0.1, 8, 32]} />
-        <meshStandardMaterial 
-          color="#D4AF37" 
-          emissive="#D4AF37" 
-          emissiveIntensity={0.2}
-          wireframe
-        />
-      </mesh>
-      
-      {/* Inner rotating cube */}
-      <mesh ref={meshRef}>
-        <boxGeometry args={[size, size, size]} />
-        <meshStandardMaterial 
-          color="#D4AF37" 
-          emissive="#D4AF37" 
-          emissiveIntensity={0.3}
-          wireframe
-        />
-      </mesh>
-      
-      {/* Floating particles */}
-      {Array.from({ length: 6 }, (_, i) => (
-        <mesh 
-          key={i} 
-          position={[
-            Math.cos(i * Math.PI / 3) * size * 2,
-            Math.sin(i * Math.PI / 3) * size * 2,
-            0
-          ]}
-        >
-          <sphereGeometry args={[size * 0.1, 8, 8]} />
-          <meshStandardMaterial 
-            color="#D4AF37" 
-            emissive="#D4AF37" 
-            emissiveIntensity={0.5}
-          />
-        </mesh>
-      ))}
-    </group>
+    <div className={`flex flex-col items-center justify-center p-8 ${className}`}>
+      <div className="relative">
+        <div className="w-12 h-12 border-4 border-gray-200 border-t-gold-500 rounded-full animate-spin"></div>
+      </div>
+      <p className="mt-4 text-gray-600 text-sm">{message}</p>
+    </div>
   )
 }
 

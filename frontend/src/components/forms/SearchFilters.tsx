@@ -101,11 +101,11 @@ const SearchFilters: React.FC = () => {
               }}
             >
               <option value="" className="bg-luxury-gray-dark">Price Range</option>
-              <option value="0-500000" className="bg-luxury-gray-dark">Under $500K</option>
-              <option value="500000-1000000" className="bg-luxury-gray-dark">$500K - $1M</option>
-              <option value="1000000-2000000" className="bg-luxury-gray-dark">$1M - $2M</option>
-              <option value="2000000-5000000" className="bg-luxury-gray-dark">$2M - $5M</option>
-              <option value="5000000-" className="bg-luxury-gray-dark">$5M+</option>
+              <option value="0-5000000" className="bg-luxury-gray-dark">Under ৳50 Lakh</option>
+              <option value="5000000-10000000" className="bg-luxury-gray-dark">৳50 Lakh - ৳1 Crore</option>
+              <option value="10000000-30000000" className="bg-luxury-gray-dark">৳1 Crore - ৳3 Crore</option>
+              <option value="30000000-50000000" className="bg-luxury-gray-dark">৳3 Crore - ৳5 Crore</option>
+              <option value="50000000-" className="bg-luxury-gray-dark">৳5 Crore+</option>
             </select>
           </div>
 

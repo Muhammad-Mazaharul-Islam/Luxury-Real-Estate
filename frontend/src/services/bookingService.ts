@@ -87,6 +87,15 @@ class BookingService {
     )
   }
 
+  async completePayment(id: string, paymentData?: { payment_method?: string; bkash_number?: string }): Promise<ApiResponse<Booking>> {
+    console.log('📡 Calling payment API:', API_ENDPOINTS.BOOKINGS.PAY(id))
+    console.log('📦 Payment data:', paymentData)
+    return apiService.post<ApiResponse<Booking>>(
+      API_ENDPOINTS.BOOKINGS.PAY(id),
+      paymentData || {}
+    )
+  }
+
   // Helper methods
   getBookingStatusLabel(status: string): string {
     const statuses: Record<string, string> = {

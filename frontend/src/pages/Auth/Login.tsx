@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { useDispatch, useSelector } from 'react-redux'
+import { useAppDispatch, useAppSelector } from '@/store'
 import { useForm } from 'react-hook-form'
 import { RootState } from '@/store'
 import { loginUser, clearError } from '@/store/slices/authSlice'
@@ -14,11 +14,11 @@ interface LoginFormData {
 }
 
 const Login: React.FC = () => {
-  const dispatch = useDispatch()
+  const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const location = useLocation()
   
-  const { isLoading, error, isAuthenticated } = useSelector((state: RootState) => state.auth)
+  const { isLoading, error, isAuthenticated } = useAppSelector((state: RootState) => state.auth)
   
   const {
     register,
@@ -49,8 +49,9 @@ const Login: React.FC = () => {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      await dispatch(loginUser(data)).unwrap()
-      navigate(from, { replace: true })
+      const result = await dispatch(loginUser(data)).unwrap()
+      console.log('✅ Login successful:', result)
+      // Navigation will be handled by the useEffect watching isAuthenticated
     } catch (error) {
       // Error is handled by the reducer
       console.error('Login failed:', error)
@@ -186,7 +187,7 @@ const Login: React.FC = () => {
             >
               {isLoading ? (
                 <div className="flex items-center justify-center">
-                  <LoadingSpinner size="sm" />
+                  <LoadingSpinner size="small" />
                   <span className="ml-2">Signing in...</span>
                 </div>
               ) : (

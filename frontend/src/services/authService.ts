@@ -4,7 +4,6 @@ import {
   AuthResponse,
   ApiResponse,
   User,
-  UserProfile,
 } from '@/types/api'
 
 interface LoginCredentials {
@@ -14,10 +13,13 @@ interface LoginCredentials {
 }
 
 interface RegisterData {
-  name: string
   email: string
   password: string
-  password_confirmation: string
+  confirm_password: string
+  first_name: string
+  last_name: string
+  role?: string
+  phone_number?: string
   terms_accepted?: boolean
 }
 
@@ -55,18 +57,38 @@ interface ChangePasswordData {
 
 class AuthService {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    const response = await apiService.post<AuthResponse>(
-      API_ENDPOINTS.AUTH.LOGIN,
-      credentials
-    )
+    console.log('🔗 Attempting login with:', { email: credentials.email, password: '***' })
+    console.log('🎯 Login endpoint:', API_ENDPOINTS.AUTH.LOGIN)
+    
+    try {
+      const response = await apiService.post<AuthResponse>(
+        API_ENDPOINTS.AUTH.LOGIN,
+        credentials
+      )
 
-    if (response.success && response.data) {
-      // Store auth data
-      apiService.setAuthToken(response.data.token)
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+      console.log('✅ Login response:', response)
+
+      if (response.success && response.data) {
+        // Django JWT response format: {access: string, refresh: string, user: User}
+        apiService.setAuthToken(response.data.access || response.data.token)
+        localStorage.setItem('luxury-estate-refresh', response.data.refresh || '')
+        
+        // Transform Django user data to match frontend expectations
+        const user = response.data.user
+        const transformedUser = {
+          ...user,
+          name: `${user.first_name} ${user.last_name}`.trim() || user.username,
+          phone: user.phone_number || '',
+        }
+        localStorage.setItem('luxury-estate-user', JSON.stringify(transformedUser))
+        console.log('🔒 Tokens stored successfully')
+      }
+
+      return response
+    } catch (error) {
+      console.error('❌ Login error:', error)
+      throw error
     }
-
-    return response
   }
 
   async register(data: RegisterData): Promise<AuthResponse> {
@@ -76,9 +98,18 @@ class AuthService {
     )
 
     if (response.success && response.data) {
-      // Store auth data
-      apiService.setAuthToken(response.data.token)
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+      // Django JWT response format
+      apiService.setAuthToken(response.data.access || response.data.token)
+      localStorage.setItem('luxury-estate-refresh', response.data.refresh || '')
+      
+      // Transform Django user data to match frontend expectations
+      const user = response.data.user
+      const transformedUser = {
+        ...user,
+        name: `${user.first_name} ${user.last_name}`.trim() || user.username,
+        phone: user.phone_number || '',
+      }
+      localStorage.setItem('luxury-estate-user', JSON.stringify(transformedUser))
     }
 
     return response
@@ -86,8 +117,10 @@ class AuthService {
 
   async logout(): Promise<ApiResponse<null>> {
     try {
+      const refreshToken = localStorage.getItem('luxury-estate-refresh')
       const response = await apiService.post<ApiResponse<null>>(
-        API_ENDPOINTS.AUTH.LOGOUT
+        API_ENDPOINTS.AUTH.LOGOUT,
+        { refresh_token: refreshToken }
       )
       return response
     } finally {
@@ -129,12 +162,17 @@ class AuthService {
   }
 
   async refreshToken(): Promise<AuthResponse> {
+    const refreshToken = localStorage.getItem('luxury-estate-refresh')
     const response = await apiService.post<AuthResponse>(
-      API_ENDPOINTS.AUTH.REFRESH
+      API_ENDPOINTS.AUTH.REFRESH,
+      { refresh: refreshToken }
     )
 
     if (response.success && response.data) {
-      apiService.setAuthToken(response.data.token)
+      apiService.setAuthToken(response.data.access || response.data.token)
+      if (response.data.refresh) {
+        localStorage.setItem('luxury-estate-refresh', response.data.refresh)
+      }
     }
 
     return response
@@ -142,7 +180,7 @@ class AuthService {
 
   // Helper methods
   getCurrentUser(): User | null {
-    const userStr = localStorage.getItem('user')
+    const userStr = localStorage.getItem('luxury-estate-user')
     return userStr ? JSON.parse(userStr) : null
   }
 
@@ -152,11 +190,12 @@ class AuthService {
 
   clearAuthData(): void {
     apiService.clearAuth()
-    localStorage.removeItem('user')
+    localStorage.removeItem('luxury-estate-user')
+    localStorage.removeItem('luxury-estate-refresh')
   }
 
   getAuthToken(): string | null {
-    return localStorage.getItem('auth_token')
+    return localStorage.getItem('luxury-estate-token')
   }
 }
 

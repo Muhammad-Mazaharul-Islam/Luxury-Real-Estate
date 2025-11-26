@@ -29,6 +29,9 @@ class ApiService {
     // Request interceptor to add auth token
     this.api.interceptors.request.use(
       (config) => {
+        console.log(`🚀 Request: ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`)
+        console.log(`📋 Headers:`, config.headers)
+        
         const token = this.getAuthToken()
         if (token) {
           config.headers.Authorization = `Bearer ${token}`
@@ -36,6 +39,7 @@ class ApiService {
         return config
       },
       (error) => {
+        console.error(`❌ Request Error:`, error)
         return Promise.reject(error)
       }
     )
@@ -80,24 +84,24 @@ class ApiService {
 
   // Auth token management
   private getAuthToken(): string | null {
-    return localStorage.getItem('auth_token')
+    return localStorage.getItem('luxury-estate-token')
   }
 
   private getRefreshToken(): string | null {
-    return localStorage.getItem('refresh_token')
+    return localStorage.getItem('luxury-estate-refresh')
   }
 
   private setAuthTokens(token: string, refreshToken?: string): void {
-    localStorage.setItem('auth_token', token)
+    localStorage.setItem('luxury-estate-token', token)
     if (refreshToken) {
-      localStorage.setItem('refresh_token', refreshToken)
+      localStorage.setItem('luxury-estate-refresh', refreshToken)
     }
   }
 
   private removeAuthTokens(): void {
-    localStorage.removeItem('auth_token')
-    localStorage.removeItem('refresh_token')
-    localStorage.removeItem('user')
+    localStorage.removeItem('luxury-estate-token')
+    localStorage.removeItem('luxury-estate-refresh')
+    localStorage.removeItem('luxury-estate-user')
   }
 
   private async refreshAuthToken(): Promise<void> {
@@ -121,8 +125,16 @@ class ApiService {
   }
 
   async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-    const response: AxiosResponse<T> = await this.api.post(url, data, config)
-    return response.data
+    console.log(`🌐 POST ${API_BASE_URL}${url}`, data)
+    
+    try {
+      const response: AxiosResponse<T> = await this.api.post(url, data, config)
+      console.log(`📦 Response data:`, response.data)
+      return response.data
+    } catch (error) {
+      console.error(`❌ API Error:`, error)
+      throw error
+    }
   }
 
   async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {

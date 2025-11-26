@@ -1,0 +1,10 @@
+{
+  "name": "house-model-generator",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate-house-model.js"
+  },
+  "dependencies": {
+    "three": "^0.181.2"
+  }
+}

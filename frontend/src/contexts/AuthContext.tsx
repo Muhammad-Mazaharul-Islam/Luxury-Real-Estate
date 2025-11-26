@@ -97,22 +97,68 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Check for existing session on mount
   useEffect(() => {
     const initializeAuth = async () => {
+      dispatch({ type: 'SET_LOADING', payload: true })
       try {
+        // Migration: Move old localStorage keys to new keys
+        const oldUser = localStorage.getItem('user')
+        const oldToken = localStorage.getItem('auth_token')
+        
+        if (oldUser && !localStorage.getItem('luxury-estate-user')) {
+          console.log('🔄 Migrating old user data to new format')
+          localStorage.setItem('luxury-estate-user', oldUser)
+          localStorage.removeItem('user')
+        }
+        
+        if (oldToken && !localStorage.getItem('luxury-estate-token')) {
+          console.log('🔄 Migrating old token to new format')
+          localStorage.setItem('luxury-estate-token', oldToken)
+          localStorage.removeItem('auth_token')
+        }
+        
         const token = localStorage.getItem('luxury-estate-token')
-        if (token) {
-          // Verify token with backend
-          // const userData = await verifyToken(token)
-          // dispatch({ type: 'LOGIN_SUCCESS', payload: userData })
-          
-          // Mock user for development
-          const mockUser: User = {
-            id: '1',
-            email: 'user@example.com',
-            name: 'John Doe',
-            role: 'user',
-            verified: true,
+        const userDataStr = localStorage.getItem('luxury-estate-user')
+        
+        if (token && userDataStr) {
+          try {
+            const userData = JSON.parse(userDataStr)
+            
+            // Verify token is still valid by checking with backend
+            const response = await fetch('http://localhost:8000/api/users/profile/', {
+              headers: {
+                'Authorization': `Bearer ${token}`
+              }
+            })
+            
+            if (response.ok) {
+              const result = await response.json()
+              const freshUserData = result.data || result
+              
+              const user: User = {
+                id: freshUserData.id?.toString() || userData.id,
+                email: freshUserData.email || userData.email,
+                name: freshUserData.first_name && freshUserData.last_name 
+                  ? `${freshUserData.first_name} ${freshUserData.last_name}`.trim()
+                  : freshUserData.username || userData.name,
+                role: freshUserData.role || userData.role,
+                verified: freshUserData.is_active !== undefined ? freshUserData.is_active : userData.verified,
+              }
+              
+              localStorage.setItem('luxury-estate-user', JSON.stringify(user))
+              dispatch({ type: 'LOGIN_SUCCESS', payload: user })
+            } else {
+              // Token invalid, clear everything
+              localStorage.removeItem('luxury-estate-token')
+              localStorage.removeItem('luxury-estate-user')
+              dispatch({ type: 'SET_LOADING', payload: false })
+            }
+          } catch (e) {
+            console.error('Failed to verify user session:', e)
+            localStorage.removeItem('luxury-estate-token')
+            localStorage.removeItem('luxury-estate-user')
+            dispatch({ type: 'SET_LOADING', payload: false })
           }
-          dispatch({ type: 'LOGIN_SUCCESS', payload: mockUser })
+        } else {
+          dispatch({ type: 'SET_LOADING', payload: false })
         }
       } catch (error) {
         console.error('Auth initialization failed:', error)
@@ -126,26 +172,42 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, [])
 
   // Login function
-  const login = async (email: string, _password: string) => {
+  const login = async (email: string, password: string) => {
     dispatch({ type: 'SET_LOADING', payload: true })
     
     try {
-      // API call to authenticate user
-      // const response = await authAPI.login(email, password)
+      // Real API call to Django backend
+      const response = await fetch('http://localhost:8000/api/users/login/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
       
-      // Mock login for development
-      const mockUser: User = {
-        id: '1',
-        email,
-        name: 'John Doe',
-        role: 'user',
-        verified: true,
+      if (!response.ok) {
+        throw new Error('Login failed')
       }
       
-      // Store token
-      localStorage.setItem('luxury-estate-token', 'mock-token')
+      const data = await response.json()
       
-      dispatch({ type: 'LOGIN_SUCCESS', payload: mockUser })
+      // Handle Django response format: {success, message, data: {user, token, access, refresh}}
+      const userData = data.data?.user || data.user
+      
+      const user: User = {
+        id: userData.id.toString(),
+        email: userData.email,
+        name: userData.first_name && userData.last_name 
+          ? `${userData.first_name} ${userData.last_name}`.trim()
+          : userData.username,
+        role: userData.role || 'user',
+        verified: userData.is_active || false,
+      }
+      
+      // Store token and user data
+      const token = data.data?.access || data.access || data.token || 'token'
+      localStorage.setItem('luxury-estate-token', token)
+      localStorage.setItem('luxury-estate-user', JSON.stringify(user))
+      
+      dispatch({ type: 'LOGIN_SUCCESS', payload: user })
     } catch (error) {
       dispatch({ type: 'SET_LOADING', payload: false })
       throw error
@@ -157,20 +219,46 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     dispatch({ type: 'SET_LOADING', payload: true })
     
     try {
-      // API call to register user
-      // const response = await authAPI.register(userData)
+      const response = await fetch('http://localhost:8000/api/users/register/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: userData.email,
+          password: userData.password,
+          username: userData.email.split('@')[0],
+          first_name: userData.name.split(' ')[0],
+          last_name: userData.name.split(' ').slice(1).join(' '),
+          role: userData.role || 'user'
+        })
+      })
       
-      // Mock registration for development
-      const newUser: User = {
-        id: Date.now().toString(),
-        email: userData.email,
-        name: userData.name,
-        role: userData.role || 'user',
-        verified: false,
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Registration failed')
       }
       
-      // Store token
-      localStorage.setItem('luxury-estate-token', 'mock-token')
+      const result = await response.json()
+      
+      if (!result.success || !result.data) {
+        throw new Error(result.message || 'Registration failed')
+      }
+      
+      const registeredUser = result.data.user
+      
+      const newUser: User = {
+        id: registeredUser.id.toString(),
+        email: registeredUser.email,
+        name: registeredUser.first_name && registeredUser.last_name
+          ? `${registeredUser.first_name} ${registeredUser.last_name}`.trim()
+          : registeredUser.username,
+        role: registeredUser.role || 'user',
+        verified: registeredUser.is_active || false,
+      }
+      
+      // Store token and user data
+      const token = result.data.access || result.data.token
+      localStorage.setItem('luxury-estate-token', token)
+      localStorage.setItem('luxury-estate-user', JSON.stringify(newUser))
       
       dispatch({ type: 'LOGIN_SUCCESS', payload: newUser })
     } catch (error) {
@@ -182,6 +270,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Logout function
   const logout = () => {
     localStorage.removeItem('luxury-estate-token')
+    localStorage.removeItem('luxury-estate-user')
     dispatch({ type: 'LOGOUT' })
   }
 
@@ -190,11 +279,38 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     if (!state.user) return
     
     try {
-      // API call to update user profile
-      // const response = await authAPI.updateProfile(userData)
+      const token = localStorage.getItem('luxury-estate-token')
       
-      // Mock update for development
-      const updatedUser = { ...state.user, ...userData }
+      const response = await fetch('http://localhost:8000/api/users/profile/', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          first_name: userData.name?.split(' ')[0],
+          last_name: userData.name?.split(' ').slice(1).join(' '),
+          email: userData.email
+        })
+      })
+      
+      if (!response.ok) {
+        throw new Error('Failed to update profile')
+      }
+      
+      const result = await response.json()
+      const updatedUserData = result.data || result
+      
+      const updatedUser: User = {
+        ...state.user,
+        email: updatedUserData.email || state.user.email,
+        name: updatedUserData.first_name && updatedUserData.last_name
+          ? `${updatedUserData.first_name} ${updatedUserData.last_name}`.trim()
+          : updatedUserData.username || state.user.name,
+        verified: updatedUserData.is_active !== undefined ? updatedUserData.is_active : state.user.verified
+      }
+      
+      localStorage.setItem('luxury-estate-user', JSON.stringify(updatedUser))
       dispatch({ type: 'SET_USER', payload: updatedUser })
     } catch (error) {
       throw error

@@ -88,8 +88,9 @@ class PaymentService {
     return colors[status] || 'text-gray-600 bg-gray-100'
   }
 
-  formatAmount(amount: number, currency: string = 'USD'): string {
-    return new Intl.NumberFormat('en-US', {
+  formatAmount(amount: number, currency: string = 'BDT'): string {
+    const locale = currency === 'BDT' ? 'en-BD' : 'en-US'
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency,
     }).format(amount)

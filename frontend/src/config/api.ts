@@ -1,91 +1,97 @@
 // API Configuration
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+export const API_BASE_URL = 'http://localhost:8000'
+console.log('🔧 API_BASE_URL:', API_BASE_URL)
 
 // API Endpoints
 export const API_ENDPOINTS = {
-  // Auth
+  // Auth - Django JWT endpoints
   AUTH: {
-    LOGIN: '/auth/login',
-    REGISTER: '/auth/register',
-    LOGOUT: '/auth/logout',
-    REFRESH: '/auth/refresh',
-    ME: '/auth/me',
-    FORGOT_PASSWORD: '/auth/forgot-password',
-    RESET_PASSWORD: '/auth/reset-password',
-    UPDATE_PROFILE: '/auth/profile',
-    CHANGE_PASSWORD: '/auth/change-password',
+    LOGIN: '/api/users/login/',
+    REGISTER: '/api/users/register/',
+    LOGOUT: '/api/users/logout/',
+    REFRESH: '/api/auth/token/refresh/',
+    ME: '/api/users/profile/',
+    FORGOT_PASSWORD: '/api/auth/forgot-password',
+    RESET_PASSWORD: '/api/auth/reset-password',
+    UPDATE_PROFILE: '/api/users/profile/',
+    CHANGE_PASSWORD: '/api/users/change-password/',
   },
   
-  // Properties
+  // Properties - Django endpoints with enhanced 3D support
   PROPERTIES: {
-    LIST: '/properties',
-    DETAIL: (id: string) => `/properties/${id}`,
-    SIMILAR: (id: string) => `/properties/${id}/similar`,
-    SEARCH: '/properties/search',
-    FEATURED: '/properties/featured',
-    CREATE: '/properties',
-    UPDATE: (id: string) => `/properties/${id}`,
-    DELETE: (id: string) => `/properties/${id}`,
-    UPLOAD_IMAGES: (id: string) => `/properties/${id}/images`,
-    DELETE_IMAGE: (id: string, imageId: string) => `/properties/${id}/images/${imageId}`,
-    UPLOAD_3D_MODEL: (id: string) => `/properties/${id}/3d-model`,
-    TRACK_VIEW: (id: string) => `/properties/${id}/view`,
-    CONTACT_AGENT: (id: string) => `/properties/${id}/contact`,
-    SCHEDULE_VIEWING: (id: string) => `/properties/${id}/schedule-viewing`,
+    LIST: '/api/properties/properties/',
+    DETAIL: (id: string) => `/api/properties/properties/${id}/`,
+    SIMILAR: (id: string) => `/api/properties/properties/${id}/similar`,
+    SEARCH: '/api/properties/search/',
+    FEATURED: '/api/properties/featured/',
+    CREATE: '/api/properties/properties/',
+    UPDATE: (id: string) => `/api/properties/properties/${id}/`,
+    DELETE: (id: string) => `/api/properties/properties/${id}/`,
+    
+    // All 3D data is included in the main property detail endpoint
+    // No separate endpoints needed - Django backend includes everything
+    
+    // Django backend endpoints
+    UPLOAD_IMAGES: (id: string) => `/api/properties/images/`,
+    DELETE_IMAGE: (id: string, imageId: string) => `/api/properties/images/${imageId}/`,
+    TRACK_VIEW: (id: string) => `/api/properties/properties/${id}/view`,
+    CONTACT_AGENT: (id: string) => `/api/properties/properties/${id}/inquire/`,
+    SCHEDULE_VIEWING: (id: string) => `/api/bookings/create/`,
   },
   
-  // Categories
-  CATEGORIES: {
-    LIST: '/categories',
-    DETAIL: (id: string) => `/categories/${id}`,
-    PROPERTIES: (id: string) => `/categories/${id}/properties`,
-    CREATE: '/categories',
-    UPDATE: (id: string) => `/categories/${id}`,
-    DELETE: (id: string) => `/categories/${id}`,
-  },
-  
-  // Users
+  // Users - Django endpoints  
   USERS: {
-    LIST: '/users',
-    DETAIL: (id: string) => `/users/${id}`,
-    UPDATE: (id: string) => `/users/${id}`,
-    DELETE: (id: string) => `/users/${id}`,
-    BOOKINGS: (id: string) => `/users/${id}/bookings`,
-    PAYMENTS: (id: string) => `/users/${id}/payments`,
-    FAVORITES: (id: string) => `/users/${id}/favorites`,
-    ADD_FAVORITE: (id: string, propertyId: string) => `/users/${id}/favorites/${propertyId}`,
-    REMOVE_FAVORITE: (id: string, propertyId: string) => `/users/${id}/favorites/${propertyId}`,
+    LIST: '/api/users/users/',
+    DETAIL: (id: string) => `/api/users/users/${id}/`,
+    UPDATE: (id: string) => `/api/users/users/${id}/`,
+    DELETE: (id: string) => `/api/users/users/${id}/`,
+    BOOKINGS: (id: string) => `/api/bookings/bookings/?user=${id}`,
+    PAYMENTS: (id: string) => `/api/payments/payments/?user=${id}`,
+    FAVORITES: (id: string) => `/api/properties/favorites/?user=${id}`,
+    ADD_FAVORITE: (propertyId: string) => `/api/properties/${propertyId}/favorite/`,
+    REMOVE_FAVORITE: (propertyId: string) => `/api/properties/${propertyId}/favorite/`,
   },
   
-  // Bookings
+  // Categories - Property categories endpoints
+  CATEGORIES: {
+    LIST: '/api/properties/categories/',
+    DETAIL: (id: string) => `/api/properties/categories/${id}/`,
+    CREATE: '/api/properties/categories/',
+    UPDATE: (id: string) => `/api/properties/categories/${id}/`,
+    DELETE: (id: string) => `/api/properties/categories/${id}/`,
+    PROPERTIES: (id: string) => `/api/properties/categories/${id}/properties/`,
+  },
+  
+  // Bookings - Django endpoints
   BOOKINGS: {
-    LIST: '/bookings',
-    CREATE: '/bookings',
-    DETAIL: (id: string) => `/bookings/${id}`,
-    UPDATE: (id: string) => `/bookings/${id}`,
-    DELETE: (id: string) => `/bookings/${id}`,
-    CONFIRM: (id: string) => `/bookings/${id}/confirm`,
-    CANCEL: (id: string) => `/bookings/${id}/cancel`,
-    COMPLETE: (id: string) => `/bookings/${id}/complete`,
-    RESCHEDULE: (id: string) => `/bookings/${id}/reschedule`,
+    LIST: '/api/bookings/bookings/',
+    CREATE: '/api/bookings/create/',
+    DETAIL: (id: string) => `/api/bookings/bookings/${id}/`,
+    UPDATE: (id: string) => `/api/bookings/bookings/${id}/`,
+    DELETE: (id: string) => `/api/bookings/bookings/${id}/`,
+    CONFIRM: (id: string) => `/api/bookings/${id}/confirm/`,
+    CANCEL: (id: string) => `/api/bookings/${id}/cancel/`,
+    COMPLETE: (id: string) => `/api/bookings/${id}/complete/`,
+    RESCHEDULE: (id: string) => `/api/bookings/${id}/reschedule/`,
+    PAY: (id: string) => `/api/bookings/${id}/pay/`,
   },
   
-  // Payments
+  // Payments - Django endpoints
   PAYMENTS: {
-    LIST: '/payments',
-    DETAIL: (id: string) => `/payments/${id}`,
-    PROCESS: '/payments/process',
-    REFUND: (id: string) => `/payments/refund/${id}`,
-    METHODS: '/payments/methods',
+    LIST: '/api/payments/payments/',
+    DETAIL: (id: string) => `/api/payments/payments/${id}/`,
+    PROCESS: '/api/payments/create-payment-intent/',
+    REFUND: (id: string) => `/api/payments/refund/${id}/`,
+    METHODS: '/api/payments/methods/',
   },
   
   // Analytics (Admin only)
   ANALYTICS: {
-    DASHBOARD: '/analytics/dashboard',
-    PROPERTIES: '/analytics/properties',
-    BOOKINGS: '/analytics/bookings',
-    PAYMENTS: '/analytics/payments',
-    USERS: '/analytics/users',
+    DASHBOARD: '/api/analytics/dashboard',
+    PROPERTIES: '/api/analytics/properties',
+    BOOKINGS: '/api/analytics/bookings',
+    PAYMENTS: '/api/analytics/payments',
+    USERS: '/api/analytics/users',
   },
 }
 

@@ -130,7 +130,7 @@ const Properties: React.FC = () => {
         {/* Loading State */}
         {loading && (
           <div className="flex items-center justify-center py-16">
-            <LoadingSpinner size="lg" />
+            <LoadingSpinner size="large" />
           </div>
         )}
 

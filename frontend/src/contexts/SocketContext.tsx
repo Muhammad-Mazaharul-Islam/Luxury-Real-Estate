@@ -32,6 +32,10 @@ export const SocketProvider = ({ children }: SocketProviderProps) => {
   const [isConnected, setIsConnected] = useState(false)
 
   useEffect(() => {
+    // Temporarily disable socket connection until backend WebSocket is configured
+    console.log('Socket connection disabled - WebSocket server not configured in Laravel backend')
+    return
+    
     // Only initialize socket connection if backend URL is available
     const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000'
     

@@ -100,7 +100,7 @@ class UserService {
     propertyId: string
   ): Promise<ApiResponse<null>> {
     return apiService.post<ApiResponse<null>>(
-      API_ENDPOINTS.USERS.ADD_FAVORITE(userId, propertyId)
+      API_ENDPOINTS.USERS.ADD_FAVORITE(propertyId)
     )
   }
 
@@ -109,7 +109,7 @@ class UserService {
     propertyId: string
   ): Promise<ApiResponse<null>> {
     return apiService.delete<ApiResponse<null>>(
-      API_ENDPOINTS.USERS.REMOVE_FAVORITE(userId, propertyId)
+      API_ENDPOINTS.USERS.REMOVE_FAVORITE(propertyId)
     )
   }
 

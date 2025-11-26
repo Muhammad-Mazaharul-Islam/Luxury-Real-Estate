@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { OrbitControls, PerspectiveCamera, Environment } from '@react-three/drei'
+import { OrbitControls, Environment } from '@react-three/drei'
 
 // Components
 import PropertyCard from '@components/property/PropertyCard'
@@ -10,6 +10,10 @@ import SearchFilters from '@components/forms/SearchFilters'
 import LoadingIndicator from '@components/3d/LoadingIndicator'
 import SafeCanvas from '@components/3d/SafeCanvas'
 const PropertyModel = lazy(() => import('@components/3d/PropertyModel'))
+
+// Services
+import { propertyService } from '@/services/propertyService'
+import { Property } from '@/types/api'
 
 // Animations
 const containerVariants = {
@@ -36,6 +40,8 @@ const itemVariants = {
 
 const Home: React.FC = () => {
   const canvasRef = useRef<HTMLDivElement>(null)
+  const [properties, setProperties] = useState<Property[]>([])
+  const [loadingProperties, setLoadingProperties] = useState(true)
   
   useEffect(() => {
     // Cleanup any existing Three.js instances to prevent multiple instance warnings
@@ -49,6 +55,25 @@ const Home: React.FC = () => {
     return cleanup
   }, [])
   
+  useEffect(() => {
+    // Load featured properties from API
+    const loadProperties = async () => {
+      try {
+        setLoadingProperties(true)
+        const response = await propertyService.getProperties({ page: 1, per_page: 6 })
+        if (response.success && response.data) {
+          setProperties(response.data.data)
+        }
+      } catch (error) {
+        console.error('Error loading properties:', error)
+      } finally {
+        setLoadingProperties(false)
+      }
+    }
+    
+    loadProperties()
+  }, [])
+  
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
@@ -57,33 +82,38 @@ const Home: React.FC = () => {
         <div className="absolute inset-0 z-0" ref={canvasRef}>
           <SafeCanvas
             camera={{ position: [0, 2, 8], fov: 50 }}
-            onCreated={(state) => {
-              try {
-                if (state?.gl?.domElement && canvasRef.current) {
-                  const canvas = state.gl.domElement
-                  if (canvas && typeof canvas.addEventListener === 'function') {
-                    canvas.style.outline = 'none'
-                    canvas.style.touchAction = 'manipulation'
-                    console.log('Hero SafeCanvas initialized successfully')
-                  }
-                }
-              } catch (error) {
-                console.warn('Hero SafeCanvas initialization warning:', error)
-              }
-            }}
           >
-            <PerspectiveCamera makeDefault position={[0, 2, 8]} />
             <OrbitControls 
               enableZoom={false} 
               enablePan={false} 
               enableRotate={false} 
               autoRotate 
               autoRotateSpeed={0.8}
-              makeDefault
             />
             <Environment preset="sunset" />
-            <Suspense fallback={<LoadingIndicator position={[0, 0, 0]} size={1} />}>
-              <PropertyModel />
+            <Suspense fallback={<LoadingIndicator />}>
+              <PropertyModel 
+                property={{
+                  id: 'demo-1',
+                  name: 'Luxury Villa',
+                  title: 'Luxury Villa',
+                  location: 'Beverly Hills, CA',
+                  slug: 'demo-1',
+                  description: 'Demo property',
+                  address: '123 Demo St',
+                  price: 1000000,
+                  bedrooms: 3,
+                  bathrooms: 2,
+                  square_feet: 2000,
+                  property_type: 'house',
+                  status: 'active',
+                  created_at: '2024-01-01T00:00:00Z',
+                  updated_at: '2024-01-01T00:00:00Z'
+                }}
+                modelUrl="/models/luxury-house.glb"
+                scale={0.25}
+                position={[0, -2, 0]}
+              />
             </Suspense>
             <ambientLight intensity={0.4} />
             <directionalLight position={[10, 10, 5]} intensity={0.8} castShadow />
@@ -200,81 +230,33 @@ const Home: React.FC = () => {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            {/* Featured property cards will be populated from API */}
-            {[
-              {
-                id: 1,
-                title: 'Modern Luxury Villa',
-                price: 2500000,
-                location: 'Beverly Hills, CA',
-                bedrooms: 5,
-                bathrooms: 4,
-                area: 4500,
-                images: ['/placeholder-property.svg'],
-                features: ['Swimming Pool', 'Garden', '3-Car Garage', 'Security System', 'Wine Cellar']
-              },
-              {
-                id: 2,
-                title: 'Penthouse Apartment',
-                price: 3200000,
-                location: 'Manhattan, NY',
-                bedrooms: 4,
-                bathrooms: 3,
-                area: 3200,
-                images: ['/placeholder-property.svg'],
-                features: ['City View', 'Rooftop Access', 'Concierge', 'Gym', 'Smart Home']
-              },
-              {
-                id: 3,
-                title: 'Waterfront Estate',
-                price: 4800000,
-                location: 'Malibu, CA',
-                bedrooms: 6,
-                bathrooms: 5,
-                area: 5800,
-                images: ['/placeholder-property.svg'],
-                features: ['Ocean View', 'Private Beach', 'Guest House', 'Boat Dock', 'Tennis Court']
-              },
-              {
-                id: 4,
-                title: 'Contemporary Mansion',
-                price: 3800000,
-                location: 'Miami Beach, FL',
-                bedrooms: 7,
-                bathrooms: 6,
-                area: 6200,
-                images: ['/placeholder-property.svg'],
-                features: ['Infinity Pool', 'Home Theater', 'Chef Kitchen', 'Art Studio', 'Spa Room']
-              },
-              {
-                id: 5,
-                title: 'Historic Brownstone',
-                price: 2800000,
-                location: 'Boston, MA',
-                bedrooms: 5,
-                bathrooms: 4,
-                area: 4200,
-                images: ['/placeholder-property.svg'],
-                features: ['Historic Details', 'Library', 'Fireplace', 'Garden Patio', 'Wine Storage']
-              },
-              {
-                id: 6,
-                title: 'Mountain Chalet',
-                price: 2200000,
-                location: 'Aspen, CO',
-                bedrooms: 4,
-                bathrooms: 3,
-                area: 3800,
-                images: ['/placeholder-property.svg'],
-                features: ['Mountain View', 'Ski Access', 'Hot Tub', 'Stone Fireplace', 'Heated Floors']
-              }
-            ].map((property) => (
-              <motion.div key={property.id} variants={itemVariants}>
-                <PropertyCard 
-                  property={property}
-                />
-              </motion.div>
-            ))}
+            {loadingProperties ? (
+              // Loading skeleton
+              [...Array(6)].map((_, i) => (
+                <motion.div key={i} variants={itemVariants}>
+                  <div className="card-glass animate-pulse">
+                    <div className="h-64 bg-white/10 rounded-xl mb-4"></div>
+                    <div className="space-y-4">
+                      <div className="h-6 bg-white/10 rounded"></div>
+                      <div className="h-4 bg-white/10 rounded w-2/3"></div>
+                      <div className="h-4 bg-white/10 rounded w-1/2"></div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))
+            ) : properties.length > 0 ? (
+              properties.map((property) => (
+                <motion.div key={property.id} variants={itemVariants}>
+                  <PropertyCard 
+                    property={property}
+                  />
+                </motion.div>
+              ))
+            ) : (
+              <div className="col-span-3 text-center py-12">
+                <p className="text-gray-400 text-lg">No properties available at the moment.</p>
+              </div>
+            )}
           </motion.div>
 
           <motion.div
@@ -327,20 +309,6 @@ const Home: React.FC = () => {
               }>
             <SafeCanvas
               camera={{ position: [6, 4, 6], fov: 50 }}
-              onCreated={(state) => {
-                try {
-                  if (state?.gl?.domElement) {
-                    const canvas = state.gl.domElement
-                    if (canvas && typeof canvas.addEventListener === 'function') {
-                      canvas.style.outline = 'none'
-                      canvas.style.touchAction = 'manipulation'
-                      console.log('Interactive SafeCanvas initialized successfully')
-                    }
-                  }
-                } catch (error) {
-                  console.warn('Interactive SafeCanvas initialization warning:', error)
-                }
-              }}
               fallback={
                 <div className="flex items-center justify-center h-full">
                   <div className="text-white text-center">
@@ -363,8 +331,29 @@ const Home: React.FC = () => {
                 enableDamping
               />
               <Environment preset="city" />
-              <Suspense fallback={<LoadingIndicator position={[0, 0, 0]} size={0.8} />}>
-                <PropertyModel />
+              <Suspense fallback={<LoadingIndicator />}>
+                <PropertyModel 
+                  property={{
+                    id: 'demo-2',
+                    name: 'Modern Apartment',
+                    title: 'Modern Apartment',
+                    location: 'Downtown',
+                    slug: 'demo-2',
+                    description: 'Demo apartment',
+                    address: '456 Demo Ave',
+                    price: 800000,
+                    bedrooms: 2,
+                    bathrooms: 2,
+                    square_feet: 1200,
+                    property_type: 'apartment',
+                    status: 'active',
+                    created_at: '2024-01-01T00:00:00Z',
+                    updated_at: '2024-01-01T00:00:00Z'
+                  }}
+                  modelUrl="/models/modern-apartment.glb"
+                  scale={0.35}
+                  position={[0, -1.5, 0]}
+                />
               </Suspense>
               <ambientLight intensity={0.3} />
               <directionalLight position={[10, 10, 5]} intensity={0.6} castShadow />

@@ -41,9 +41,20 @@ export const registerUser = createAsyncThunk(
     email: string
     password: string
     password_confirmation: string
+    role?: string
   }, { rejectWithValue }) => {
     try {
-      const response = await authService.register(userData)
+      // Convert to Django format
+      const [firstName, ...lastNameParts] = userData.name.split(' ')
+      const registerData = {
+        email: userData.email,
+        password: userData.password,
+        confirm_password: userData.password_confirmation,
+        first_name: firstName,
+        last_name: lastNameParts.join(' ') || '',
+        role: userData.role || 'user'
+      }
+      const response = await authService.register(registerData)
       if (!response.success) {
         return rejectWithValue(response.message)
       }
@@ -123,10 +134,24 @@ const authSlice = createSlice({
       state.isAuthenticated = false
       state.error = null
       authService.clearAuthData()
+      
+      // Emit logout event
+      try {
+        const { eventBus, EVENTS } = require('@/utils/events')
+        eventBus.emit(EVENTS.AUTH_LOGOUT)
+      } catch (e) {
+        console.warn('Failed to emit AUTH_LOGOUT event:', e)
+      }
     },
     updateUser: (state, action: PayloadAction<User>) => {
-      state.user = action.payload
-      localStorage.setItem('user', JSON.stringify(action.payload))
+      const user = action.payload
+      const transformedUser = {
+        ...user,
+        name: user.name || `${user.first_name} ${user.last_name}`.trim() || user.username,
+        phone: user.phone || user.phone_number || '',
+      }
+      state.user = transformedUser
+      localStorage.setItem('luxury-estate-user', JSON.stringify(transformedUser))
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload
@@ -141,10 +166,27 @@ const authSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false
-        state.user = action.payload.user
+        // Transform user data to include computed fields
+        const user = action.payload.user
+        state.user = {
+          ...user,
+          name: user.name || `${user.first_name} ${user.last_name}`.trim() || user.username,
+          phone: user.phone || user.phone_number || '',
+        }
         state.token = action.payload.token
         state.isAuthenticated = true
         state.error = null
+        
+        // Emit auth event for other components to react (with a tiny delay to ensure state is committed)
+        setTimeout(() => {
+          try {
+            const { eventBus, EVENTS } = require('@/utils/events')
+            eventBus.emit(EVENTS.AUTH_LOGIN, state.user)
+            console.log('📢 AUTH_LOGIN event emitted')
+          } catch (e) {
+            console.warn('Failed to emit AUTH_LOGIN event:', e)
+          }
+        }, 0)
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false
@@ -158,7 +200,13 @@ const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.isLoading = false
-        state.user = action.payload.user
+        // Transform user data to include computed fields
+        const user = action.payload.user
+        state.user = {
+          ...user,
+          name: user.name || `${user.first_name} ${user.last_name}`.trim() || user.username,
+          phone: user.phone || user.phone_number || '',
+        }
         state.token = action.payload.token
         state.isAuthenticated = true
         state.error = null
@@ -175,6 +223,14 @@ const authSlice = createSlice({
         state.isAuthenticated = false
         state.error = null
         state.isLoading = false
+        
+        // Emit logout event
+        try {
+          const { eventBus, EVENTS } = require('@/utils/events')
+          eventBus.emit(EVENTS.AUTH_LOGOUT)
+        } catch (e) {
+          console.warn('Failed to emit AUTH_LOGOUT event:', e)
+        }
       })
       
       // Get current user
@@ -183,7 +239,13 @@ const authSlice = createSlice({
       })
       .addCase(getCurrentUser.fulfilled, (state, action) => {
         state.isLoading = false
-        state.user = action.payload
+        // Transform user data to include computed fields
+        const user = action.payload
+        state.user = {
+          ...user,
+          name: user.name || `${user.first_name} ${user.last_name}`.trim() || user.username,
+          phone: user.phone || user.phone_number || '',
+        }
         state.isAuthenticated = true
       })
       .addCase(getCurrentUser.rejected, (state) => {
@@ -201,8 +263,15 @@ const authSlice = createSlice({
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.isLoading = false
-        state.user = action.payload
-        localStorage.setItem('user', JSON.stringify(action.payload))
+        // Transform user data to include computed fields
+        const user = action.payload
+        const transformedUser = {
+          ...user,
+          name: user.name || `${user.first_name} ${user.last_name}`.trim() || user.username,
+          phone: user.phone || user.phone_number || '',
+        }
+        state.user = transformedUser
+        localStorage.setItem('luxury-estate-user', JSON.stringify(transformedUser))
       })
       .addCase(updateProfile.rejected, (state, action) => {
         state.isLoading = false
